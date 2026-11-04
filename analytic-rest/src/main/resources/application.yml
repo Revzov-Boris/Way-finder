@@ -1,0 +1,10 @@
+server:
+  port: ${SERVER_PORT:8083}
+
+spring:
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8085/realms/way-finder
+          audiences: way-finder-service

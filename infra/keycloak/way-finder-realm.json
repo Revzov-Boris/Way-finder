@@ -1,0 +1,106 @@
+{
+  "realm": "way-finder",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "accessTokenLifespan": 300,
+  "roles": {
+    "realm": [
+      { "name": "service" },
+      { "name": "operator" }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "way-finder-service-client",
+      "secret": "way-finder-service-secret",
+      "publicClient": false,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "fullScopeAllowed": false,
+      "defaultClientScopes": ["roles"],
+      "protocolMappers": [
+        {
+          "name": "api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "way-finder-service",
+            "id.token.claim": "false",
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "way-finder-ops-client",
+      "secret": "way-finder-ops-secret",
+      "publicClient": false,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "fullScopeAllowed": false,
+      "defaultClientScopes": ["roles"],
+      "protocolMappers": [
+        {
+          "name": "api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "way-finder-service",
+            "id.token.claim": "false",
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "way-finder-other-client",
+      "secret": "way-finder-other-secret",
+      "publicClient": false,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "fullScopeAllowed": false,
+      "defaultClientScopes": ["roles"],
+      "protocolMappers": [
+        {
+          "name": "api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "other-api",
+            "id.token.claim": "false",
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ],
+  "scopeMappings": [
+    { "client": "way-finder-service-client", "roles": ["service"] },
+    { "client": "way-finder-ops-client", "roles": ["operator"] },
+    { "client": "way-finder-other-client", "roles": ["service"] }
+  ],
+  "users": [
+    {
+      "username": "service-account-way-finder-service-client",
+      "enabled": true,
+      "serviceAccountClientId": "way-finder-service-client",
+      "realmRoles": ["service"]
+    },
+    {
+      "username": "service-account-way-finder-ops-client",
+      "enabled": true,
+      "serviceAccountClientId": "way-finder-ops-client",
+      "realmRoles": ["operator"]
+    },
+    {
+      "username": "service-account-way-finder-other-client",
+      "enabled": true,
+      "serviceAccountClientId": "way-finder-other-client",
+      "realmRoles": ["service"]
+    }
+  ]
+}
