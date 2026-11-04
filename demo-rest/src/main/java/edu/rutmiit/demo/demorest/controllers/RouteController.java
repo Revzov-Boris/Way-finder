@@ -18,6 +18,7 @@ import org.springframework.data.web.PagedResourcesAssembler;
 import org.springframework.hateoas.EntityModel;
 import org.springframework.hateoas.PagedModel;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -35,11 +36,13 @@ public class RouteController implements RouteApi {
     }
 
     @Override
+    @PreAuthorize("hasAnyRole('USER','ADMIN')")
     public EntityModel<RouteResponse> getRuoteById(Long id) {
         return routeAssembler.toModel(routeService.findById(id));
     }
 
     @Override
+    @PreAuthorize("hasAnyRole('USER','ADMIN')")
     public PagedModel<EntityModel<RouteResponse>> getAllRouts(int page, int size) {
         Pageable pageable = PageRequest.of(page, size);
         Page<RouteResponse> paged = routeService.findAll(pageable);
@@ -52,6 +55,7 @@ public class RouteController implements RouteApi {
     }
 
     @Override
+    @PreAuthorize("hasAnyRole('ADMIN')")
     public ResponseEntity<EntityModel<RouteResponse>> createRoute(RouteRequest request) {
         RouteResponse created = routeService.create(request);
         EntityModel<RouteResponse> model = routeAssembler.toModel(created);
@@ -61,16 +65,19 @@ public class RouteController implements RouteApi {
     }
 
     @Override
+    @PreAuthorize("hasAnyRole('ADMIN')")
     public EntityModel<RouteResponse> patchRoute(Long id, PatchRouteRequest request) {
         return routeAssembler.toModel(routeService.patch(request, id));
     }
 
     @Override
+    @PreAuthorize("hasAnyRole('ADMIN')")
     public EntityModel<RouteResponse> putRoute(Long id, PutRouteRequest request) {
         return routeAssembler.toModel(routeService.put(request, id));
     }
 
     @Override
+    @PreAuthorize("hasAnyRole('ADMIN')")
     public EntityModel<RouteResponse> deleteRoute(Long id) {
         return routeAssembler.toModel(routeService.delete(id));
     }

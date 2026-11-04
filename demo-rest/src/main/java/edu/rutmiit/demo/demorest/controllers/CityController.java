@@ -15,6 +15,7 @@ import org.springframework.data.web.PagedResourcesAssembler;
 import org.springframework.hateoas.EntityModel;
 import org.springframework.hateoas.PagedModel;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -31,11 +32,13 @@ public class CityController implements CityApi {
     }
 
     @Override
+    @PreAuthorize("hasAnyRole('USER','ADMIN')")
     public EntityModel<CityResponse> getCityById(Integer id) {
         return cityAssembler.toModel(cityService.findById(id));
     }
 
     @Override
+    @PreAuthorize("hasAnyRole('USER','ADMIN')")
     public PagedModel<EntityModel<CityResponse>> getAllCities(int page, int size) {
         Pageable pageable = PageRequest.of(page, size);
         Page<CityResponse> paged = cityService.findAll(pageable);
@@ -48,6 +51,7 @@ public class CityController implements CityApi {
     }
 
     @Override
+    @PreAuthorize("hasAnyRole('ADMIN')")
     public ResponseEntity<EntityModel<CityResponse>> createCity(CityRequest request) {
         CityResponse created = cityService.create(request);
         EntityModel<CityResponse> model = cityAssembler.toModel(created);
@@ -58,12 +62,14 @@ public class CityController implements CityApi {
 
 
     @Override
+    @PreAuthorize("hasAnyRole('ADMIN')")
     public EntityModel<CityResponse> patchCity(PatchCityRequest request, int id) {
         return cityAssembler.toModel(cityService.patch(request, id));
     }
 
 
     @Override
+    @PreAuthorize("hasAnyRole('ADMIN')")
     public EntityModel<CityResponse> deleteCity(int id) {
         return cityAssembler.toModel(cityService.delete(id));
     }

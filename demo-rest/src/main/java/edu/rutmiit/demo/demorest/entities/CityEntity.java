@@ -21,6 +21,6 @@ public class CityEntity {
     private String address;
     private int timeZone;
     private Integer countCitizen;
-    @Column(nullable = false)
+    @Column(nullable = false, insertable = false)
     private LocalDateTime created_at;
 }

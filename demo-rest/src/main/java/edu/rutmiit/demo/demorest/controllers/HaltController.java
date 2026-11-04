@@ -13,6 +13,7 @@ import org.springframework.data.web.PagedResourcesAssembler;
 import org.springframework.hateoas.EntityModel;
 import org.springframework.hateoas.PagedModel;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.data.domain.Pageable;
 
@@ -30,11 +31,13 @@ public class HaltController implements HaltApi {
     }
 
     @Override
+    @PreAuthorize("hasAnyRole('USER','ADMIN')")
     public EntityModel<HaltResponse> getHaltById(Long id) {
         return haltAssembler.toModel(haltService.findById(id));
     }
 
     @Override
+    @PreAuthorize("hasAnyRole('USER','ADMIN')")
     public PagedModel<EntityModel<HaltResponse>> getAllHalts(int page, int size) {
         Pageable pageable = PageRequest.of(page, size);
         Page<HaltResponse> paged = haltService.findAll(pageable);
@@ -47,6 +50,7 @@ public class HaltController implements HaltApi {
     }
 
     @Override
+    @PreAuthorize("hasAnyRole('ADMIN')")
     public ResponseEntity<EntityModel<HaltResponse>> createHalt(HaltRequest request) {
         HaltResponse created = haltService.create(request);
         EntityModel<HaltResponse> model = haltAssembler.toModel(created);
@@ -57,12 +61,14 @@ public class HaltController implements HaltApi {
 
 
     @Override
+    @PreAuthorize("hasAnyRole('ADMIN')")
     public EntityModel<HaltResponse> patchHalt(PatchHaltRequest request, long id) {
         return haltAssembler.toModel(haltService.patch(request, id));
     }
 
 
     @Override
+    @PreAuthorize("hasAnyRole('ADMIN')")
     public EntityModel<HaltResponse> deleteHalt(long id) {
         return haltAssembler.toModel(haltService.delete(id));
     }
