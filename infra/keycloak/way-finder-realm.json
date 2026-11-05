@@ -7,7 +7,9 @@
   "roles": {
     "realm": [
       { "name": "service" },
-      { "name": "operator" }
+      { "name": "operator" },
+      { "name": "user" },
+      { "name": "admin" }
     ]
   },
   "clients": [
@@ -76,12 +78,43 @@
           }
         }
       ]
+    },
+    {
+      "clientId": "way-finder-bff",
+      "protocol": "openid-connect",
+      "enabled": true,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "way-finder-bff-secret",
+      "publicClient": false,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "fullScopeAllowed": false,
+      "redirectUris": ["http://localhost:8088/login/oauth2/code/keycloak"],
+      "webOrigins": ["http://localhost:8088"],
+      "defaultClientScopes": ["web-origins", "profile", "roles", "email"],
+      "protocolMappers": [
+        {
+          "name": "aud-way-finder",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "way-finder-service",
+            "id.token.claim": "false",
+            "access.token.claim": "true"
+          }
+        }
+      ]
     }
   ],
   "scopeMappings": [
     { "client": "way-finder-service-client", "roles": ["service"] },
     { "client": "way-finder-ops-client", "roles": ["operator"] },
-    { "client": "way-finder-other-client", "roles": ["service"] }
+    { "client": "way-finder-other-client", "roles": ["service"] },
+    {
+      "client": "way-finder-bff",
+      "roles": ["user", "admin"]
+    }
   ],
   "users": [
     {
@@ -101,6 +134,26 @@
       "enabled": true,
       "serviceAccountClientId": "way-finder-other-client",
       "realmRoles": ["service"]
+    },
+    {
+      "username": "user",
+      "firstName": "bob",
+      "lastName": "bob",
+      "enabled": true,
+      "email": "user@example.test",
+      "emailVerified": true,
+      "credentials": [{"type": "password", "value": "user", "temporary": false}],
+      "realmRoles": ["user"]
+    },
+    {
+      "username": "admin",
+      "firstName": "alice",
+      "lastName": "aclie",
+      "enabled": true,
+      "email": "admin@example.test",
+      "emailVerified": true,
+      "credentials": [{"type": "password", "value": "admin", "temporary": false}],
+      "realmRoles": ["user", "admin"]
     }
   ]
 }

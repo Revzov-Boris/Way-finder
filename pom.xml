@@ -20,6 +20,7 @@
 		<module>grpc-enrichment-client</module>
 		<module>notification-service</module>
 		<module>analytic-rest</module>
+		<module>gateway-service</module>
 	</modules>
 
 </project>

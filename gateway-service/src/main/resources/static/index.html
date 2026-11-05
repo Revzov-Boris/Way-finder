@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <title>Way-finder – Веб-клиент</title>
+    <style>
+        body { max-width: 900px; margin: 2rem auto; padding: 0 1rem; font-family: system-ui, sans-serif; }
+        button { padding: .6rem; margin: .3rem; cursor: pointer; }
+        pre { padding: 1rem; background: #17212d; color: #fff; border-radius: 4px; overflow-x: auto; }
+        .header { display: flex; justify-content: space-between; align-items: center; }
+    </style>
+</head>
+<body>
+<div class="header">
+    <h1>Way-finder</h1>
+    <a href="/logout" style="color: #d9534f;">Выйти</a>
+</div>
+
+<p>Вход выполняется через Keycloak. Браузер передаёт gateway cookie SESSION; токен для API остаётся на сервере.</p>
+
+<div style="margin: 1rem 0;">
+    <a href="/oauth2/authorization/keycloak">Войти через Keycloak</a>
+</div>
+
+<hr style="margin: 1.5rem 0;">
+
+<h3>Проверка данных (GET)</h3>
+<button data-url="/api/cities" data-method="GET">Города</button>
+<button data-url="/api/halts" data-method="GET">Остановки</button>
+<button data-url="/api/routes" data-method="GET">Маршруты</button>
+
+<h3>Проверка модификации (POST + CSRF)</h3>
+<button id="btn-create-city">Создать город (CSRF)</button>
+
+<h3>Служебное</h3>
+<button data-url="/bff/me" data-method="GET">Текущий пользователь</button>
+
+<pre id="output">После входа нажмите кнопку.</pre>
+
+<script>
+    const output = document.getElementById('output');
+
+    // Обычные GET запросы
+    document.querySelectorAll('button[data-url]').forEach(button => button.addEventListener('click', async () => {
+        try {
+            output.textContent = 'Загрузка...';
+            const response = await fetch(button.dataset.url, {
+                method: button.dataset.method,
+                credentials: 'same-origin'
+            });
+
+            const text = await response.text();
+            output.textContent = `HTTP ${response.status}\n\n${text}`;
+        } catch (e) {
+            output.textContent = 'Ошибка: ' + e.message;
+        }
+    }));
+
+    // POST запрос с CSRF
+    document.getElementById('btn-create-city').addEventListener('click', async () => {
+        try {
+            output.textContent = 'Получаем CSRF-токен...';
+
+            // 1. Получаем CSRF токен
+            const csrfResponse = await fetch('/bff/csrf', { credentials: 'same-origin' });
+            const csrf = await csrfResponse.json();
+
+            output.textContent = 'Отправляем POST запрос...';
+
+            // 2. Отправляем POST-запрос
+            const response = await fetch('/api/cities', {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {
+                    'Content-Type': 'application/json',
+                    [csrf.headerName]: csrf.token // Подставляем имя заголовка из ответа
+                },
+                // ВНИМАНИЕ: Убедитесь, что структура CityRequest совпадает с вашей!
+                body: JSON.stringify({
+                    name: 'Москва',
+                    // добавьте другие обязательные поля, если они есть в CityRequest
+                })
+            });
+
+            const text = await response.text();
+            output.textContent = `HTTP ${response.status}\n\n${text}`;
+        } catch (e) {
+            output.textContent = 'Ошибка: ' + e.message;
+        }
+    });
+</script>
+</body>
+</html>
