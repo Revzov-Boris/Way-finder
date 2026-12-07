@@ -29,6 +29,11 @@
 <button data-url="/api/halts" data-method="GET">Остановки</button>
 <button data-url="/api/routs" data-method="GET">Маршруты</button>
 
+<h3>Лабораторная № 6: сквозная трассировка</h3>
+<label>Существующий ID маршрута: <input id="route-id" type="number" min="1" value="1" /></label>
+<button id="btn-route-level">Уровень маршрута (Gateway → demo-rest → analytic-rest)</button>
+<p>В ответе отображаются X-Request-ID и Trace ID из логов для поиска в Grafana Tempo.</p>
+
 <h3>Проверка модификации (POST + CSRF)</h3>
 <button id="btn-create-city">Создать город (CSRF)</button>
 
@@ -56,6 +61,20 @@
         }
     }));
 
+    document.getElementById('btn-route-level').addEventListener('click', async () => {
+        try {
+            const routeId = document.getElementById('route-id').value;
+            const requestId = crypto.randomUUID();
+            const response = await fetch('/api/routs/' + encodeURIComponent(routeId) + '/level', {
+                headers: {'X-Request-ID': requestId}, credentials: 'same-origin'
+            });
+            const body = await response.text();
+            output.textContent = `HTTP ${response.status}\nRequest ID: ${requestId}\nResponse ID: ${response.headers.get('X-Request-ID')}\n\n${body}`;
+        } catch (e) {
+            output.textContent = 'Ошибка: ' + e.message;
+        }
+    });
+
     // POST запрос с CSRF
     document.getElementById('btn-create-city').addEventListener('click', async () => {
         try {
@@ -75,6 +94,7 @@
                     'Content-Type': 'application/json',
                     [csrf.headerName]: csrf.token // Подставляем имя заголовка из ответа
                 },
+                // ВНИМАНИЕ: Убедитесь, что структура CityRequest совпадает с вашей!
                 body: JSON.stringify({
                     name: 'Москва',
                     address: 'Россия, город Москва',

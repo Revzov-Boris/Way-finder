@@ -6,10 +6,18 @@
   "accessTokenLifespan": 300,
   "roles": {
     "realm": [
-      { "name": "service" },
-      { "name": "operator" },
-      { "name": "user" },
-      { "name": "admin" }
+      {
+        "name": "service"
+      },
+      {
+        "name": "operator"
+      },
+      {
+        "name": "user"
+      },
+      {
+        "name": "admin"
+      }
     ]
   },
   "clients": [
@@ -21,7 +29,9 @@
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": true,
       "fullScopeAllowed": false,
-      "defaultClientScopes": ["roles"],
+      "defaultClientScopes": [
+        "roles"
+      ],
       "protocolMappers": [
         {
           "name": "api-audience",
@@ -43,7 +53,9 @@
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": true,
       "fullScopeAllowed": false,
-      "defaultClientScopes": ["roles"],
+      "defaultClientScopes": [
+        "roles"
+      ],
       "protocolMappers": [
         {
           "name": "api-audience",
@@ -65,7 +77,9 @@
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": true,
       "fullScopeAllowed": false,
-      "defaultClientScopes": ["roles"],
+      "defaultClientScopes": [
+        "roles"
+      ],
       "protocolMappers": [
         {
           "name": "api-audience",
@@ -90,9 +104,18 @@
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": false,
       "fullScopeAllowed": false,
-      "redirectUris": ["http://localhost:8088/login/oauth2/code/keycloak"],
-      "webOrigins": ["http://localhost:8088"],
-      "defaultClientScopes": ["web-origins", "profile", "roles", "email"],
+      "redirectUris": [
+        "http://localhost:8088/login/oauth2/code/keycloak"
+      ],
+      "webOrigins": [
+        "http://localhost:8088"
+      ],
+      "defaultClientScopes": [
+        "web-origins",
+        "profile",
+        "roles",
+        "email"
+      ],
       "protocolMappers": [
         {
           "name": "aud-way-finder",
@@ -108,12 +131,30 @@
     }
   ],
   "scopeMappings": [
-    { "client": "way-finder-service-client", "roles": ["service"] },
-    { "client": "way-finder-ops-client", "roles": ["operator"] },
-    { "client": "way-finder-other-client", "roles": ["service"] },
+    {
+      "client": "way-finder-service-client",
+      "roles": [
+        "service"
+      ]
+    },
+    {
+      "client": "way-finder-ops-client",
+      "roles": [
+        "operator"
+      ]
+    },
+    {
+      "client": "way-finder-other-client",
+      "roles": [
+        "service"
+      ]
+    },
     {
       "client": "way-finder-bff",
-      "roles": ["user", "admin"]
+      "roles": [
+        "user",
+        "admin"
+      ]
     }
   ],
   "users": [
@@ -121,19 +162,25 @@
       "username": "service-account-way-finder-service-client",
       "enabled": true,
       "serviceAccountClientId": "way-finder-service-client",
-      "realmRoles": ["service"]
+      "realmRoles": [
+        "service"
+      ]
     },
     {
       "username": "service-account-way-finder-ops-client",
       "enabled": true,
       "serviceAccountClientId": "way-finder-ops-client",
-      "realmRoles": ["operator"]
+      "realmRoles": [
+        "operator"
+      ]
     },
     {
       "username": "service-account-way-finder-other-client",
       "enabled": true,
       "serviceAccountClientId": "way-finder-other-client",
-      "realmRoles": ["service"]
+      "realmRoles": [
+        "service"
+      ]
     },
     {
       "username": "user",
@@ -142,8 +189,16 @@
       "enabled": true,
       "email": "user@example.test",
       "emailVerified": true,
-      "credentials": [{"type": "password", "value": "user", "temporary": false}],
-      "realmRoles": ["user"]
+      "credentials": [
+        {
+          "type": "password",
+          "value": "user",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "user"
+      ]
     },
     {
       "username": "admin",
@@ -152,8 +207,17 @@
       "enabled": true,
       "email": "admin@example.test",
       "emailVerified": true,
-      "credentials": [{"type": "password", "value": "admin", "temporary": false}],
-      "realmRoles": ["user", "admin"]
+      "credentials": [
+        {
+          "type": "password",
+          "value": "admin",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "user",
+        "admin"
+      ]
     }
   ]
 }

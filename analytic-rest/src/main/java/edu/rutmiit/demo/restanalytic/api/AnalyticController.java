@@ -1,9 +1,6 @@
 package edu.rutmiit.demo.restanalytic.api;
 
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 import org.springframework.security.access.prepost.PreAuthorize;
 
 import java.util.Map;
@@ -18,20 +15,33 @@ public class AnalyticController {
     @GetMapping("/level")
     @PreAuthorize("hasRole('SERVICE')") // Защита!
     public int levelOfRoute(@RequestBody RouteAnalyticReques request) {
-        int level;
-        if (request.getTypeDistance().equals("пригородный")) {
-            level = 1;
-        } else if (request.getTypeDistance().equals("международный")) {
-            level = 8;
-        } else {
-            level = 5;
-        }
-        return level;
+        return calculateLevel(request.getTypeDistance());
+    }
+
+    @GetMapping("/routes/{id}/level")
+    @PreAuthorize("hasRole('SERVICE')")
+    public Map<String, Object> routeLevel(
+            @PathVariable Long id,
+            @RequestParam String typeDistance) {
+
+        return Map.of(
+                "routeId", id,
+                "level", calculateLevel(typeDistance),
+                "typeDistance", typeDistance
+        );
     }
 
     @GetMapping("/admin/status")
     @PreAuthorize("hasRole('OPERATOR')")
     public Map<String, String> status() {
         return Map.of("service", "way-finder-restanalytics", "status", "working");
+    }
+
+    private int calculateLevel(String typeDistance) {
+        return switch (typeDistance.toLowerCase(java.util.Locale.ROOT)) {
+            case "пригородный" -> 1;
+            case "международный" -> 8;
+            default -> 5;
+        };
     }
 }

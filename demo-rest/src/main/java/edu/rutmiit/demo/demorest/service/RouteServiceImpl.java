@@ -9,7 +9,7 @@ import edu.rutmiit.demo.demorest.repositories.HaltRepository;
 import edu.rutmiit.demo.demorest.repositories.RouteRepository;
 import edu.rutmiit.demo.way_finder_contract.dto.*;
 import jakarta.persistence.EntityNotFoundException;
-import jakarta.transaction.Transactional;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -35,11 +35,13 @@ public class RouteServiceImpl implements RouteService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Page<RouteResponse> findAll(Pageable pageable) {
         return routeRepository.findAll(pageable).map(e -> toResponse(e));
     }
 
     @Override
+    @Transactional(readOnly = true)
     public RouteResponse findById(long id) {
         RouteEntity routeEntity = getEntity(id);
         return toResponse(routeEntity);
