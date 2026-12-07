@@ -43,6 +43,6 @@ spring:
             - id: way-finder-api
               uri: http://localhost:8080 # порт основного сервиса
               predicates:
-                - Path=/api/cities,/api/cities/**,/api/halts,/api/halts/**,/api/routes,/api/routes/**
+                - Path=/api/cities,/api/cities/**,/api/halts,/api/halts/**,/api/routs,/api/routes/**
               filters:
                 - TokenRelay=

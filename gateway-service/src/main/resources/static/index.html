@@ -27,7 +27,7 @@
 <h3>Проверка данных (GET)</h3>
 <button data-url="/api/cities" data-method="GET">Города</button>
 <button data-url="/api/halts" data-method="GET">Остановки</button>
-<button data-url="/api/routes" data-method="GET">Маршруты</button>
+<button data-url="/api/routs" data-method="GET">Маршруты</button>
 
 <h3>Проверка модификации (POST + CSRF)</h3>
 <button id="btn-create-city">Создать город (CSRF)</button>
@@ -75,10 +75,10 @@
                     'Content-Type': 'application/json',
                     [csrf.headerName]: csrf.token // Подставляем имя заголовка из ответа
                 },
-                // ВНИМАНИЕ: Убедитесь, что структура CityRequest совпадает с вашей!
                 body: JSON.stringify({
                     name: 'Москва',
-                    // добавьте другие обязательные поля, если они есть в CityRequest
+                    address: 'Россия, город Москва',
+                    timeZone: 3
                 })
             });
 
