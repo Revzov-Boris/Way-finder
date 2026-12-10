@@ -50,6 +50,9 @@ spring:
                 - TokenRelay=
 
 management:
+  server:
+    port: ${MANAGEMENT_PORT:9088}
+    address: ${MANAGEMENT_ADDRESS:127.0.0.1}
   otlp:
     metrics:
       export:
@@ -57,7 +60,7 @@ management:
   endpoints:
     web:
       exposure:
-        include: health
+        include: health,prometheus
   endpoint:
     health:
       probes:
@@ -79,6 +82,9 @@ management:
           endpoint: ${OTEL_TRACES_ENDPOINT:http://localhost:4318/v1/traces}
 
 logging:
+  structured:
+    format:
+      file: ecs
   file:
     name: ${LOG_DIR:../runtime-logs}/gateway-service.log
   include-application-name: false

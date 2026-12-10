@@ -1,0 +1,43 @@
+groups:
+  - name: way-finder-route_level
+    rules:
+      - record: wayfinder:route_level_requests:rate1m
+        expr: sum(rate(http_server_requests_seconds_count{job="analytic-rest",method="GET",uri="/internal/routes/{id}/level",status=~"2..|5.."}[1m]))
+      - record: wayfinder:route_level_errors:rate1m
+        expr: sum(rate(http_server_requests_seconds_count{job="analytic-rest",method="GET",uri="/internal/routes/{id}/level",status=~"5.."}[1m])) or (0 * wayfinder:route_level_requests:rate1m)
+      - record: wayfinder:route_level_error_ratio:rate1m
+        expr: wayfinder:route_level_errors:rate1m / wayfinder:route_level_requests:rate1m
+      - record: wayfinder:route_level_requests:increase1m
+        expr: sum(increase(http_server_requests_seconds_count{job="analytic-rest",method="GET",uri="/internal/routes/{id}/level",status=~"2..|5.."}[1m]))
+      - record: wayfinder:route_level_good_ratio:rate5m
+        expr: |
+          (sum(rate(http_server_requests_seconds_bucket{job="analytic-rest",method="GET",uri="/internal/routes/{id}/level",status="200",le="0.5"}[5m]))
+          or (0 * sum(rate(http_server_requests_seconds_count{job="analytic-rest",method="GET",uri="/internal/routes/{id}/level",status=~"2..|5.."}[5m]))))
+          / sum(rate(http_server_requests_seconds_count{job="analytic-rest",method="GET",uri="/internal/routes/{id}/level",status=~"2..|5.."}[5m]))
+      - record: wayfinder:route_level_good_ratio:increase7d
+        expr: |
+          (sum(increase(http_server_requests_seconds_bucket{job="analytic-rest",method="GET",uri="/internal/routes/{id}/level",status="200",le="0.5"}[7d]))
+          or (0 * sum(increase(http_server_requests_seconds_count{job="analytic-rest",method="GET",uri="/internal/routes/{id}/level",status=~"2..|5.."}[7d]))))
+          / sum(increase(http_server_requests_seconds_count{job="analytic-rest",method="GET",uri="/internal/routes/{id}/level",status=~"2..|5.."}[7d]))
+      - alert: WayFinderRouteLevelHighErrorRatio
+        expr: wayfinder:route_level_error_ratio:rate1m > 0.2 and wayfinder:route_level_requests:increase1m >= 10
+        for: 20s
+        labels:
+          job: analytic-rest
+          severity: warning
+          team: way-finder
+        annotations:
+          summary: "Доля 5xx расчёта сложности маршрута выше 20 процентов"
+          description: "Учебное правило: окно 1 минута, не менее 10 запросов, выдержка 20 секунд."
+          dashboard_url: "http://localhost:3000/d/way-finder-golden-signals"
+          runbook_url: "http://localhost:3000/d/way-finder-golden-signals?viewPanel=9"
+      - alert: WayFinderScrapeTargetDown
+        expr: up{job=~"gateway-service|demo-rest|analytic-rest"} == 0
+        for: 30s
+        labels:
+          severity: warning
+          team: way-finder
+        annotations:
+          summary: "Prometheus не получает метрики {{ $labels.job }}"
+          dashboard_url: "http://localhost:3000/d/way-finder-golden-signals"
+          runbook_url: "http://localhost:3000/d/way-finder-golden-signals?viewPanel=9"
