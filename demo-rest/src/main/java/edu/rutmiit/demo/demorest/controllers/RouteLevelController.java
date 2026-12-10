@@ -11,8 +11,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.Map;
-
 @RestController
 @Profile("!session-auth")
 @RequestMapping("/api/routs")
@@ -27,7 +25,7 @@ public class RouteLevelController {
 
     @GetMapping("/{id}/level")
     @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
-    public ResponseEntity<Map<String, Object>> level(@PathVariable Long id) {
+    public ResponseEntity<RouteLevelResponse> level(@PathVariable Long id) {
         // If the route is unknown, do not call the downstream service.
         RouteResponse route = routes.findById(id);
         return ResponseEntity.ok(analytics.routeLevel(id, route.getTypeDistance()));

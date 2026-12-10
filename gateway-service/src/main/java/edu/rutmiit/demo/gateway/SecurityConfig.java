@@ -19,7 +19,7 @@ public class SecurityConfig {
     SecurityWebFilterChain securityWebFilterChain(ServerHttpSecurity http) {
         return http
                 .authorizeExchange(auth -> auth
-                        .pathMatchers("/actuator/health", "/actuator/health/**", "/actuator/prometheus").permitAll()
+                        .pathMatchers("/actuator/health", "/actuator/health/**", "/actuator/prometheus", "/livez", "/readyz").permitAll()
                         .pathMatchers("/", "/index.html", "/favicon.ico", "/bff/csrf",
                                 "/oauth2/**", "/login/**").permitAll()
                         .anyExchange().authenticated())

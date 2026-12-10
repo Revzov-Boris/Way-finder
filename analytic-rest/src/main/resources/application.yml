@@ -37,6 +37,7 @@ management:
     health:
       probes:
         enabled: true
+        add-additional-paths: true
   observations:
     enable:
       spring.security: false
@@ -65,4 +66,4 @@ logging:
 
 app:
   diagnostics:
-    enabled: ${ROUTE_DIAGNOSTICS_ENABLED:false}
+    enabled: ${ROUTE_DIAGNOSTICS_ENABLED:true}

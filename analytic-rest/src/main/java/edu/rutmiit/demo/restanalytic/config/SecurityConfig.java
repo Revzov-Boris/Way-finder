@@ -17,7 +17,7 @@ public class SecurityConfig {
         converter.setJwtGrantedAuthoritiesConverter(new JwtRoleConverter());
         http
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/actuator/health", "/actuator/health/**", "/actuator/prometheus").permitAll()
+                        .requestMatchers("/actuator/health", "/actuator/health/**", "/actuator/prometheus", "/livez", "/readyz").permitAll()
                         .anyRequest().authenticated())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 // This API accepts only an explicitly supplied Bearer header, never cookie authentication.

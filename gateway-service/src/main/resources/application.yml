@@ -65,6 +65,10 @@ management:
     health:
       probes:
         enabled: true
+        add-additional-paths: true
+      group:
+        readiness:
+          include: readinessState,redis
   observations:
     enable:
       spring.security: false
