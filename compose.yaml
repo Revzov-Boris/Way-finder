@@ -1,6 +1,15 @@
 name: way-finder-lab
 
 services:
+  toxiproxy:
+    image: ghcr.io/shopify/toxiproxy:2.13.0
+    command: ["-host=0.0.0.0", "-config=/etc/toxiproxy/proxies.json"]
+    ports:
+      - "127.0.0.1:8474:8474"
+      - "127.0.0.1:8666:8666"
+    volumes:
+      - ./infra/toxiproxy/proxies.json:/etc/toxiproxy/proxies.json:ro
+
   postgres:
     profiles: [lab7-dependencies]
     image: postgres:17.6-alpine

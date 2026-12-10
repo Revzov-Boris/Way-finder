@@ -2,6 +2,11 @@ package edu.rutmiit.demo.demorest.controllers;
 
 import edu.rutmiit.demo.demorest.assemblers.CityAssembler;
 import edu.rutmiit.demo.demorest.service.CityService;
+import edu.rutmiit.demo.demorest.service.IdempotentCityService;
+import edu.rutmiit.demo.demorest.exception.ApiException;
+import org.springframework.http.HttpStatus;
+import java.security.Principal;
+import java.util.UUID;
 import edu.rutmiit.demo.way_finder_contract.dto.CityRequest;
 import edu.rutmiit.demo.way_finder_contract.dto.CityResponse;
 import edu.rutmiit.demo.way_finder_contract.dto.PatchCityRequest;
@@ -21,12 +26,15 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 public class CityController implements CityApi {
     private final CityService cityService;
+    private final IdempotentCityService idempotentCities;
     private final PagedResourcesAssembler<CityResponse> pageCityAssembler;
     private final CityAssembler cityAssembler;
 
     @Autowired
-    public CityController(CityService cityService, PagedResourcesAssembler<CityResponse> pageCityAssembler, CityAssembler cityAssembler) {
+    public CityController(CityService cityService, PagedResourcesAssembler<CityResponse> pageCityAssembler, CityAssembler cityAssembler,
+                          IdempotentCityService idempotentCities) {
         this.cityService = cityService;
+        this.idempotentCities = idempotentCities;
         this.pageCityAssembler = pageCityAssembler;
         this.cityAssembler = cityAssembler;
     }
@@ -60,6 +68,18 @@ public class CityController implements CityApi {
                 .body(model);
     }
 
+
+    @Override
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<CityResponse> createCityIdempotent(Principal principal, String rawKey, CityRequest request) {
+        if (!rawKey.matches("(?i)^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$")) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Idempotency-Key должен быть полным UUID");
+        }
+        var result = idempotentCities.create(principal.getName(), UUID.fromString(rawKey), request);
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .header("Idempotency-Replayed", Boolean.toString(result.replayed()))
+                .body(result.city());
+    }
 
     @Override
     @PreAuthorize("hasAnyRole('ADMIN')")

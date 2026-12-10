@@ -16,6 +16,8 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.security.Principal;
+
 @Tag(name = "Cities", description = "Управление городами")
 @RequestMapping(
         value = "/api/cities",
@@ -56,6 +58,13 @@ public interface CityApi {
     @ApiResponse(responseCode = "409", description = "Такой город уже существует")
     @PostMapping
     ResponseEntity<EntityModel<CityResponse>> createCity(@Valid @RequestBody CityRequest request);
+
+    @Operation(summary = "Создать город с ключом идемпотентности",
+            security = @SecurityRequirement(name = WaysApiContractConfig.SECURITY_SCHEME_BEARER))
+    @PostMapping("/idempotent")
+    ResponseEntity<CityResponse> createCityIdempotent(Principal principal,
+            @RequestHeader("Idempotency-Key") String rawKey, @Valid @RequestBody CityRequest request);
+
 
 
     @Operation(

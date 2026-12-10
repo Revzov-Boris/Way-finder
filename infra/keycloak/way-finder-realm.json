@@ -30,6 +30,7 @@
       "serviceAccountsEnabled": true,
       "fullScopeAllowed": false,
       "defaultClientScopes": [
+        "basic",
         "roles"
       ],
       "protocolMappers": [
@@ -54,6 +55,7 @@
       "serviceAccountsEnabled": true,
       "fullScopeAllowed": false,
       "defaultClientScopes": [
+        "basic",
         "roles"
       ],
       "protocolMappers": [
@@ -78,6 +80,7 @@
       "serviceAccountsEnabled": true,
       "fullScopeAllowed": false,
       "defaultClientScopes": [
+        "basic",
         "roles"
       ],
       "protocolMappers": [
@@ -111,6 +114,7 @@
         "http://localhost:8088"
       ],
       "defaultClientScopes": [
+        "basic",
         "web-origins",
         "profile",
         "roles",

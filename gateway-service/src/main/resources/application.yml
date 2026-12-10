@@ -40,12 +40,12 @@ spring:
         webflux:
           httpclient:
             connect-timeout: 500
-            response-timeout: 3s
+            response-timeout: 4s
           routes:
             - id: way-finder-api
               uri: ${DEMO_REST_URL:http://localhost:8080}
               predicates:
-                - Path=/api/cities,/api/cities/**,/api/halts,/api/halts/**,/api/routs,/api/routs/**,
+                - Path=/api/cities,/api/cities/**,/api/halts,/api/halts/**,/api/routs,/api/routs/**
               filters:
                 - TokenRelay=
 

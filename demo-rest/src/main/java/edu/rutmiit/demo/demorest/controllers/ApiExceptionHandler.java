@@ -1,6 +1,8 @@
 package edu.rutmiit.demo.demorest.controllers;
 
 import edu.rutmiit.demo.demorest.exception.ApiException;
+import org.springframework.core.annotation.Order;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -10,8 +12,14 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import java.net.URI;
 
+@Order(0)
 @RestControllerAdvice
 public class ApiExceptionHandler {
+    @ExceptionHandler(AccessDeniedException.class)
+    ProblemDetail handleAccessDenied() {
+        return ProblemDetail.forStatus(HttpStatus.FORBIDDEN);
+    }
+
     @ExceptionHandler(ApiException.class)
     ProblemDetail handleApiException(ApiException exception) {
         ProblemDetail detail = ProblemDetail.forStatusAndDetail(exception.getStatus(), exception.getMessage());
