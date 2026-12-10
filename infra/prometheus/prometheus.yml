@@ -26,3 +26,7 @@ scrape_configs:
     scrape_protocols: [OpenMetricsText1.0.0, PrometheusText0.0.4]
     static_configs:
       - targets: ["host.docker.internal:9083"]
+  - job_name: audit-service
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["host.docker.internal:9081"]

@@ -4,6 +4,7 @@ public final class RoutingKeys {
     private RoutingKeys() {}
 
     public static final String EXCHANGE = "w.events";
+    public static final String AUDIT_QUEUE = "q.audit.events";
 
     // города
     public static final String CITY_CREATED = "city.created";

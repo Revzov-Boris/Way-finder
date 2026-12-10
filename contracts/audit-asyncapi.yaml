@@ -1,0 +1,29 @@
+asyncapi: 3.0.0
+info:
+  title: Приём событий Way-finder сервисом аудита
+  version: 1.0.0
+  description: Локальный эффект в PostgreSQL защищён ключом metadata.eventId. После исчерпания повторов событие поступает в q.audit.events.dlq.
+defaultContentType: application/json
+channels:
+  cityAudit:
+    address: q.audit.events
+    bindings:
+      amqp:
+        is: queue
+        queue:
+          name: q.audit.events
+          durable: true
+          exclusive: false
+          autoDelete: false
+          vhost: /
+        bindingVersion: '0.3.0'
+    messages:
+      created:
+        $ref: './asyncapi.yaml#/components/messages/CityCreated'
+operations:
+  consumeCityCreated:
+    action: receive
+    channel:
+      $ref: '#/channels/cityAudit'
+    messages:
+      - $ref: '#/channels/cityAudit/messages/created'

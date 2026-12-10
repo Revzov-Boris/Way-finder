@@ -1,0 +1,93 @@
+asyncapi: 3.0.0
+info:
+  title: События Way-finder
+  version: 1.0.0
+  description: demo-rest сохраняет событие создания города в Outbox. При повторной публикации metadata.eventId сохраняется.
+defaultContentType: application/json
+servers:
+  localRabbit:
+    host: localhost:5672
+    protocol: amqp
+channels:
+  cityCreated:
+    address: city.created
+    servers:
+      - $ref: '#/servers/localRabbit'
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: w.events
+          type: topic
+          durable: true
+          autoDelete: false
+          vhost: /
+        bindingVersion: '0.3.0'
+    messages:
+      created:
+        $ref: '#/components/messages/CityCreated'
+operations:
+  publishCityCreated:
+    action: send
+    channel:
+      $ref: '#/channels/cityCreated'
+    messages:
+      - $ref: '#/channels/cityCreated/messages/created'
+components:
+  messages:
+    CityCreated:
+      name: city.created
+      correlationId:
+        location: $message.payload#/requestId
+      payload:
+        $ref: '#/components/schemas/CityCreatedEnvelope'
+  schemas:
+    CityCreatedEnvelope:
+      type: object
+      additionalProperties: true
+      required: [metadata, payload]
+      properties:
+        metadata:
+          type: object
+          additionalProperties: true
+          required: [eventId, eventType, timestamp, source]
+          properties:
+            eventId:
+              type: string
+              format: uuid
+            eventType:
+              const: city.created
+            timestamp:
+              type: string
+              format: date-time
+            source:
+              type: string
+              minLength: 1
+        eventVersion:
+          const: '1.0'
+          default: '1.0'
+        requestId:
+          type: [string, 'null']
+        sourceTraceId:
+          type: [string, 'null']
+        traceparent:
+          type: [string, 'null']
+          description: Контекст исходного HTTP-вызова. Relay создаёт собственную трассу публикации.
+        payload:
+          type: object
+          additionalProperties: true
+          required: [id, name, address, timeZone]
+          properties:
+            id:
+              type: integer
+              minimum: 1
+            name:
+              type: string
+              minLength: 1
+            address:
+              type: string
+              minLength: 1
+            timeZone:
+              type: integer
+              minimum: -12
+              maximum: 14

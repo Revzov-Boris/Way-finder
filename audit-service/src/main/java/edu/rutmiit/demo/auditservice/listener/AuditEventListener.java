@@ -3,6 +3,12 @@ package edu.rutmiit.demo.auditservice.listener;
 import edu.rutmiit.demo.auditservice.models.AuditEntry;
 import edu.rutmiit.demo.auditservice.storage.AuditStorage;
 import edu.rutmiit.demo.events.*;
+import io.micrometer.core.instrument.MeterRegistry;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import java.nio.charset.StandardCharsets;
+import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.amqp.core.Message;
@@ -19,59 +25,62 @@ public class AuditEventListener {
     private final AuditStorage auditStorage;
     private final JsonMapper jsonMapper;
 
-    public AuditEventListener(AuditStorage auditStorage, JsonMapper jsonMapper) {
+    private final MeterRegistry meters;
+
+    public AuditEventListener(AuditStorage auditStorage, JsonMapper jsonMapper, MeterRegistry meters) {
         this.auditStorage = auditStorage;
         this.jsonMapper = jsonMapper;
+        this.meters = meters;
     }
 
-
-    /**
-     * Принимает все события из очереди q.audit.events.
-     *
-     * Десериализация выполняется в два этапа:
-     * 1. Парсим JSON в дерево узлов (JsonNode) — быстро и безопасно.
-     * 2. Извлекаем metadata и определяем тип payload по полю eventType.
-     * 3. Десериализуем payload в конкретный record по выявленному типу.
-     */
-    @RabbitListener(queues = "q.audit.events", messageConverter = "")
+    @Transactional
+    @RabbitListener(queues = RoutingKeys.AUDIT_QUEUE)
     public void handleEvent(Message message) {
-        try {
-            byte[] body = message.getBody();
-            JsonNode root = jsonMapper.readTree(body);
-
-            // Извлекаем метаданные из JSON-конверта
-            JsonNode metaNode = root.get("metadata");
-            EventMetadata metadata = jsonMapper.treeToValue(metaNode, EventMetadata.class);
-
-            // Дедупликация — если событие уже обработано, пропускаем
-            if (auditStorage.isDuplicate(metadata.eventId())) {
-                log.warn("Дубликат события пропущен: eventId={}", metadata.eventId());
-                return;
-            }
-
-            // Определяем тип события и формируем описание
-            JsonNode payloadNode = root.get("payload");
-            String description = buildDescription(metadata.eventType(), payloadNode);
-
-            AuditEntry entry = auditStorage.save(new AuditEntry(
-                    0,
-                    metadata.eventId(),
-                    metadata.eventType(),
-                    metadata.source(),
-                    metadata.timestamp(),
-                    Instant.now(),
-                    description
-            ));
-
-            log.info("[AUDIT #{}] {} | {}", entry.sequenceNumber(), metadata.eventType(), description);
-
-        } catch (Exception e) {
-            log.error("Ошибка обработки события: {}", e.getMessage(), e);
-            // Исключение пробросится, сообщение уйдёт в DLQ после исчерпания retries
-            throw new RuntimeException("Не удалось обработать событие", e);
+        meters.counter("ways.audit.attempts").increment();
+        if (!"application/json".equals(message.getMessageProperties().getContentType())
+                || message.getBody().length > 65536) {
+            throw new IllegalArgumentException("Ожидается JSON до 64 КиБ");
         }
+        JsonNode root = jsonMapper.readTree(message.getBody());
+        EventMetadata metadata = jsonMapper.treeToValue(root.required("metadata"), EventMetadata.class);
+        JsonNode payload = root.required("payload");
+        UUID eventId = UUID.fromString(metadata.eventId());
+        if (metadata.timestamp() == null || metadata.source() == null || metadata.source().isBlank()
+                || metadata.eventType() == null || metadata.eventType().isBlank() || !payload.isObject()) {
+            throw new IllegalArgumentException("Некорректный конверт события");
+        }
+        String subject = null;
+        if (RoutingKeys.CITY_CREATED.equals(metadata.eventType())) {
+            String version = root.path("eventVersion").asString("1.0");
+            CityEvent.Created city = jsonMapper.treeToValue(payload, CityEvent.Created.class);
+            if (!"1.0".equals(version) || city.id() == null || city.id() < 1 || city.name() == null
+                    || city.name().isBlank() || city.address() == null || city.address().isBlank()
+                    || city.timeZone() == null || city.timeZone() < -12 || city.timeZone() > 14) {
+                throw new IllegalArgumentException("Некорректное событие city.created");
+            }
+            subject = "city/" + city.id();
+        }
+        String requestId = root.path("requestId").asString(null);
+        String traceId = root.path("sourceTraceId").asString(null);
+        String traceparent = root.path("traceparent").asString(null);
+        Instant now = Instant.now();
+        boolean duplicate = !auditStorage.claim(eventId, now);
+        if (!duplicate) {
+            var entry = new AuditEntry(0, metadata.eventId(), metadata.eventType(), metadata.source(),
+                    metadata.timestamp(), now, buildDescription(metadata.eventType(), payload));
+            auditStorage.save(entry, subject, requestId, traceId, new String(message.getBody(), StandardCharsets.UTF_8));
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                meters.counter("ways.audit.events", "result", duplicate ? "duplicate" : "processed").increment();
+                log.atInfo().addKeyValue("event", duplicate ? "audit.duplicate" : "audit.committed")
+                        .addKeyValue("eventId", eventId).addKeyValue("sourceRequestId", requestId)
+                        .addKeyValue("sourceTraceId", traceId).addKeyValue("sourceTraceparent", traceparent)
+                        .log("Обработка события завершена");
+            }
+        });
     }
-
 
     /**
      * Формирует человекочитаемое описание события для аудит-лога.
@@ -79,7 +88,7 @@ public class AuditEventListener {
      * Десериализует payload в конкретный тип на основе eventType,
      * затем формирует описание через pattern matching по sealed interface.
      */
-    private String buildDescription(String eventType, JsonNode payloadNode) throws Exception {
+    private String buildDescription(String eventType, JsonNode payloadNode) {
         return switch (eventType) {
             case "city.created" -> {
                 CityEvent.Created e = jsonMapper.treeToValue(payloadNode, CityEvent.Created.class);

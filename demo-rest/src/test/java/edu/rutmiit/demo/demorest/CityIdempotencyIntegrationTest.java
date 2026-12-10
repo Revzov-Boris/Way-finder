@@ -3,8 +3,6 @@ package edu.rutmiit.demo.demorest;
 import edu.rutmiit.demo.demorest.exception.ApiException;
 import edu.rutmiit.demo.way_finder_contract.dto.CityRequest;
 import edu.rutmiit.demo.demorest.service.IdempotentCityService;
-import edu.rutmiit.demo.demorest.events.CityEventPublisher;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -26,7 +24,7 @@ import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.*;
 
-@SpringBootTest(properties = {"management.server.port=0", "spring.rabbitmq.port=1"})
+@SpringBootTest(properties = {"management.server.port=0", "spring.rabbitmq.port=1", "app.outbox.enabled=false"})
 @ActiveProfiles("session-auth")
 @Testcontainers(disabledWithoutDocker = true)
 class CityIdempotencyIntegrationTest {
@@ -42,7 +40,6 @@ class CityIdempotencyIntegrationTest {
 
     @Autowired IdempotentCityService service;
     @Autowired JdbcTemplate jdbc;
-    @MockitoBean CityEventPublisher publisher;
     @Autowired PlatformTransactionManager transactions;
 
     @Test
@@ -99,7 +96,7 @@ class CityIdempotencyIntegrationTest {
         })).isInstanceOf(IllegalStateException.class);
         assertThat(countCities(name)).isZero();
         assertThat(countKeys(key)).isZero();
-        org.mockito.Mockito.verifyNoInteractions(publisher);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM outbox_events WHERE payload::jsonb->'payload'->>'name' = ?", Integer.class, name)).isZero();
         assertThat(service.create("editor", key, city(name)).replayed()).isFalse();
     }
 
