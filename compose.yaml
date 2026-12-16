@@ -157,7 +157,21 @@ services:
     depends_on:
       - loki
 
+  jenkins:
+    build: ./infra/jenkins
+    restart: unless-stopped
+    environment:
+      JAVA_OPTS: "-Djenkins.install.runSetupWizard=false"
+      JENKINS_ADMIN_PASSWORD: "${JENKINS_ADMIN_PASSWORD:-admin-dev-only}"
+    ports:
+      - "127.0.0.1:8090:8080"
+    volumes:
+      - jenkins-data:/var/jenkins_home
+      - ./:/project:ro
+      - ./infra/jenkins/startup.groovy:/var/jenkins_home/init.groovy.d/10-way-finder.groovy:ro
+
 volumes:
+  jenkins-data:
   redis-data:
   tempo-data:
   grafana-data:
