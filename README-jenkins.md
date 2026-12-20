@@ -1,25 +1,41 @@
-# Jenkins: сборка Way-finder без вебхуков
+# Jenkins и Grafana — автоматическая сборка и деплой
 
-Из корня проекта в терминале IDEA (Docker Desktop должен быть запущен):
+Из корня проекта в PowerShell при запущенном Docker Desktop:
 
 ```powershell
-docker compose --profile lab7-dependencies up -d --build
+docker compose up -d --build
 docker compose logs -f jenkins
 ```
 
-Jenkins: http://localhost:8090 (admin / admin-dev-only). Это локальный учебный пароль; для первого запуска можно задать `$env:JENKINS_ADMIN_PASSWORD = 'свой-пароль'` перед compose up. На существующем томе пароль меняется через настройки Jenkins, а не переменной окружения. Grafana: http://localhost:3000 (admin / admin-dev-only).
+Jenkins автоматически ставит задачу Way-finder в очередь при каждом старте. Откройте http://localhost:8090 (admin / admin-dev-only) и выберите Way-finder. Grafana доступна по http://localhost:3000 (admin / admin-dev-only).
 
-В Jenkins автоматически создаётся задача Way-finder. При каждом запуске Jenkins скрипт startup.groovy загружает Jenkinsfile и ставит новую сборку в очередь. Сборка использует текущие локальные файлы проекта, включая незакоммиченные правки, без GitHub и вебхуков. Исходники монтируются только для чтения и копируются в отдельный workspace. Maven Wrapper использует версию Maven из проекта, JDK 21 предоставляется образом Jenkins. Стадии: подготовка, компиляция, тестирование и упаковка, архив JAR. Отчёты JUnit сохраняются после сборки. Testcontainers-тесты с disabledWithoutDocker=true могут пропускаться, потому что Docker socket намеренно не передаётся Jenkins.
+Pipeline копирует локальные исходники, компилирует, запускает Maven verify (включая интеграционные тесты через Testcontainers), собирает семь Docker-образов, пересоздаёт микросервисы и ждёт успешных проверок здоровья. Архивирует JAR и публикует результаты JUnit. Если тесты не проходят, деплой не запускается. Вебхуки не используются.
 
-Проверка автосборки: откройте Way-finder в Jenkins, дождитесь результата первой сборки; затем выполните в терминале:
+Для повторной автоматической сборки:
 
 ```powershell
 docker compose restart jenkins
 docker compose logs -f jenkins
 ```
 
-После запуска появится новая сборка с новым номером. Откройте Console Output и Stage View. Ctrl+C завершает просмотр логов, не контейнер.
+После SUCCESS проверьте контейнеры:
 
-Для ручной сборки используйте Build Now. Для перезапуска всего стенда можно выполнить docker compose stop, затем docker compose --profile lab7-dependencies up -d. Команда up -d без перезапуска уже работающего Jenkins новую сборку сама по себе не запускает.
+```powershell
+docker compose --profile deploy ps
+Invoke-RestMethod http://localhost:9088/actuator/health
+Invoke-RestMethod http://localhost:9080/actuator/health
+Invoke-RestMethod http://localhost:9083/actuator/health
+Invoke-RestMethod http://localhost:9081/actuator/health
+```
 
-Pipeline собирает все модули Maven, но не перезапускает Java-приложения, запущенные вручную на хосте. Их запуск по прежней инструкции README-lab10.md не изменён. Автоматический деплой не входит в эту реализацию. Для учебного локального стенда Jenkins выполняет сборки на встроенном executor; не открывайте этот экземпляр наружу и не запускайте непроверенные исходники.
+Сервисы: demo-rest (8080), audit-service (8081), grpc-enrichment-client (8082), analytic-rest (8083), notification-service (8084), grpc-analytics-server (HTTP 8086, gRPC 9090), gateway-service (8088). Модули контрактов включаются в JAR приложений. Prometheus: http://localhost:19090/targets.
+
+Перед запуском остановите приложения, ранее запущенные вручную в IDE, чтобы освободить порты. Jenkins использует Docker socket для тестов и деплоя, поэтому стенд предназначен для локальной разработки с доверенными исходниками.
+
+Для полного выключения без удаления данных:
+
+```powershell
+docker compose --profile deploy stop
+```
+
+При следующем docker compose up -d Jenkins снова запустит pipeline. Build Now позволяет запустить задачу вручную.

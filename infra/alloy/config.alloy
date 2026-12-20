@@ -4,6 +4,10 @@ local.file_match "way_finder_logs" {
     {"__path__" = "/var/log/way-finder/gateway-service.log", "job" = "way-finder-apps", "service" = "gateway-service"},
     {"__path__" = "/var/log/way-finder/demo-rest.log", "job" = "way-finder-apps", "service" = "demo-rest"},
     {"__path__" = "/var/log/way-finder/analytic-rest.log", "job" = "way-finder-apps", "service" = "analytic-rest"},
+    {"__path__" = "/var/log/container-apps/demo-rest.log", "job" = "way-finder-apps", "service" = "demo-rest"},
+    {"__path__" = "/var/log/container-apps/analytic-rest.log", "job" = "way-finder-apps", "service" = "analytic-rest"},
+    {"__path__" = "/var/log/container-apps/audit-service.log", "job" = "way-finder-apps", "service" = "audit-service"},
+    {"__path__" = "/var/log/container-apps/gateway-service.log", "job" = "way-finder-apps", "service" = "gateway-service"},
   ]
   sync_period = "5s"
 }

@@ -151,24 +151,218 @@ services:
     volumes:
       - ./infra/alloy/config.alloy:/etc/alloy/config.alloy:ro
       - ./runtime-logs:/var/log/way-finder:ro
+      - application-logs:/var/log/container-apps:ro
       - alloy-data:/var/lib/alloy
     depends_on:
       - loki
 
   jenkins:
     build: ./infra/jenkins
+    group_add: ["0"]
     restart: unless-stopped
     environment:
+      TESTCONTAINERS_HOST_OVERRIDE: host.docker.internal
       JAVA_OPTS: "-Djenkins.install.runSetupWizard=false"
       JENKINS_ADMIN_PASSWORD: "${JENKINS_ADMIN_PASSWORD:-admin-dev-only}"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      audit-postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      keycloak:
+        condition: service_started
+      toxiproxy:
+        condition: service_started
+      grafana:
+        condition: service_started
     ports:
       - "127.0.0.1:8090:8080"
     volumes:
       - jenkins-data:/var/jenkins_home
+      - /var/run/docker.sock:/var/run/docker.sock
       - ./:/project:ro
       - ./infra/jenkins/startup.groovy:/var/jenkins_home/init.groovy.d/10-way-finder.groovy:ro
 
+  demo-rest:
+    profiles: ["deploy"]
+    image: way-finder/demo-rest:local
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        MODULE: demo-rest
+    restart: unless-stopped
+    environment:
+      MANAGEMENT_ADDRESS: "0.0.0.0"
+      OTEL_TRACES_ENDPOINT: "http://otel-collector:4318/v1/traces"
+      LOG_DIR: "/logs"
+      SPRING_DATASOURCE_URL: "jdbc:postgresql://postgres:5432/ways"
+      SPRING_RABBITMQ_HOST: "rabbitmq"
+      OIDC_TOKEN_URI: "http://keycloak:8080/realms/way-finder/protocol/openid-connect/token"
+      ANALYTICS_URL: "http://toxiproxy:8666"
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: "http://keycloak:8080/realms/way-finder/protocol/openid-connect/certs"
+    ports:
+      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:9080:9080"
+    volumes:
+      - application-logs:/logs
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:9080/actuator/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 30s
+
+  analytic-rest:
+    profiles: ["deploy"]
+    image: way-finder/analytic-rest:local
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        MODULE: analytic-rest
+    restart: unless-stopped
+    environment:
+      MANAGEMENT_ADDRESS: "0.0.0.0"
+      OTEL_TRACES_ENDPOINT: "http://otel-collector:4318/v1/traces"
+      LOG_DIR: "/logs"
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: "http://keycloak:8080/realms/way-finder/protocol/openid-connect/certs"
+    ports:
+      - "127.0.0.1:8083:8083"
+      - "127.0.0.1:9083:9083"
+    volumes:
+      - application-logs:/logs
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:9083/actuator/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 30s
+
+  audit-service:
+    profiles: ["deploy"]
+    image: way-finder/audit-service:local
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        MODULE: audit-service
+    restart: unless-stopped
+    environment:
+      MANAGEMENT_ADDRESS: "0.0.0.0"
+      OTEL_TRACES_ENDPOINT: "http://otel-collector:4318/v1/traces"
+      LOG_DIR: "/logs"
+      SERVER_ADDRESS: "0.0.0.0"
+      AUDIT_DB_URL: "jdbc:postgresql://audit-postgres:5432/audit"
+      RABBITMQ_HOST: "rabbitmq"
+    ports:
+      - "127.0.0.1:8081:8081"
+      - "127.0.0.1:9081:9081"
+    volumes:
+      - application-logs:/logs
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:9081/actuator/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 30s
+
+  gateway-service:
+    profiles: ["deploy"]
+    image: way-finder/gateway-service:local
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        MODULE: gateway-service
+    restart: unless-stopped
+    environment:
+      MANAGEMENT_ADDRESS: "0.0.0.0"
+      OTEL_TRACES_ENDPOINT: "http://otel-collector:4318/v1/traces"
+      LOG_DIR: "/logs"
+      REDIS_HOST: "redis"
+      DEMO_REST_URL: "http://demo-rest:8080"
+      WAY_FINDER_OIDC_INTERNAL_URL: "http://keycloak:8080/realms/way-finder"
+    ports:
+      - "127.0.0.1:8088:8088"
+      - "127.0.0.1:9088:9088"
+    volumes:
+      - application-logs:/logs
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:9088/actuator/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 30s
+
+  notification-service:
+    profiles: ["deploy"]
+    image: way-finder/notification-service:local
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        MODULE: notification-service
+    restart: unless-stopped
+    environment:
+      SPRING_RABBITMQ_HOST: "rabbitmq"
+    ports:
+      - "127.0.0.1:8084:8084"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8084/actuator/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 30s
+
+  grpc-analytics-server:
+    profiles: ["deploy"]
+    image: way-finder/grpc-analytics-server:local
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        MODULE: grpc-analytics-server
+    restart: unless-stopped
+    environment:
+      SERVER_PORT: "8086"
+    ports:
+      - "127.0.0.1:8086:8086"
+      - "127.0.0.1:9090:9090"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8086/actuator/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 30s
+
+  grpc-enrichment-client:
+    profiles: ["deploy"]
+    image: way-finder/grpc-enrichment-client:local
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        MODULE: grpc-enrichment-client
+    restart: unless-stopped
+    environment:
+      SPRING_RABBITMQ_HOST: "rabbitmq"
+      GRPC_CLIENT_ANALYTICS_SERVER_HOST: "grpc-analytics-server"
+    ports:
+      - "127.0.0.1:8082:8082"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8082/actuator/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 30s
+
 volumes:
+  application-logs:
   jenkins-data:
   redis-data:
   tempo-data:
