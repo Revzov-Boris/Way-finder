@@ -11,7 +11,6 @@ services:
       - ./infra/toxiproxy/proxies.json:/etc/toxiproxy/proxies.json:ro
 
   postgres:
-    profiles: [lab7-dependencies]
     image: postgres:17.6-alpine
     environment:
       POSTGRES_USER: postgres
@@ -28,7 +27,6 @@ services:
       retries: 20
 
   rabbitmq:
-    profiles: [lab7-dependencies]
     image: rabbitmq:4-management
     ports:
       - "127.0.0.1:5672:5672"
